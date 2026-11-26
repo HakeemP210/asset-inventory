@@ -25,6 +25,23 @@ services:
     depends_on:
       db:
         condition: service_healthy
+  
+  assets-db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: assets
+      POSTGRES_USER: assets_app
+      POSTGRES_PASSWORD: ${ASSETS_DB_PASSWORD:?Set ASSETS_DB_PASSWORD in .env}
+    volumes:
+      - assets_db_data:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U assets_app -d assets"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
 volumes:
   db_data:
+  assets_db_data:
