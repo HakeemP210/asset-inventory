@@ -42,6 +42,23 @@ services:
       timeout: 5s
       retries: 10
 
+  employees-db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: employees
+      POSTGRES_USER: employees_app
+      POSTGRES_PASSWORD: ${EMPLOYEES_DB_PASSWORD:?Set EMPLOYEES_DB_PASSWORD in .env}
+    volumes:
+      - employees_db_data:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U employees_app -d employees"]
+      interval: 5s
+      timeout: 5s
+      retries: 10   
+
 volumes:
   db_data:
   assets_db_data:
+  employees_db_data:
