@@ -16,15 +16,18 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.client.ResourceAccessException;
 
 @RestController
 @RequestMapping("/api/assets")
 public class AssetController {
 
     private final AssetRepository repository;
+    private final EmployeeClient employeeClient;
 
-    public AssetController(AssetRepository repository) {
+    public AssetController(AssetRepository repository, EmployeeClient employeeClient) {
         this.repository = repository;
+        this.employeeClient = employeeClient;
     }
 
     @GetMapping
@@ -35,6 +38,9 @@ public class AssetController {
     @PostMapping
     public Asset create(@Valid @RequestBody Asset asset) {
         asset.setId(null); // ignore any ID the client sends (mass-assignment guard)
+        if (asset.getEmployeeId() != null && !employeeClient.exists(asset.getEmployeeId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Employee not found");
+        }
         return repository.save(asset);
     }
 
@@ -50,5 +56,10 @@ public class AssetController {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ProblemDetail duplicateTag() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Asset tag already exists");
+    }
+
+    @ExceptionHandler(ResourceAccessException.class)
+    public ProblemDetail employeesUnavailable() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, "Employee service unavailable");
     }
 }

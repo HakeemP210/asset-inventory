@@ -24,6 +24,7 @@ public class Asset {
     private String serialNumber;
     private LocalDate warrantyEnd;
     private LocalDate lastPatched;
+    private Long employeeId;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -45,4 +46,7 @@ public class Asset {
 
     public LocalDate getLastPatched() { return lastPatched; }
     public void setLastPatched(LocalDate lastPatched) { this.lastPatched = lastPatched; }
+
+    public Long getEmployeeId() { return employeeId; }
+    public void setEmployeeId(Long employeeId) { this.employeeId = employeeId; }
 }

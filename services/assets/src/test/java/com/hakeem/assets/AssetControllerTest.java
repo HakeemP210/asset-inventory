@@ -17,6 +17,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.client.ResourceAccessException;
 
 @WebMvcTest(AssetController.class)
 class AssetControllerTest {
@@ -26,6 +27,9 @@ class AssetControllerTest {
 
     @MockitoBean
     private AssetRepository repository;
+
+    @MockitoBean
+    private EmployeeClient employeeClient;
 
     @Test
     void createIgnoresClientSuppliedId() throws Exception {
@@ -86,5 +90,48 @@ class AssetControllerTest {
             .andExpect(status().isNoContent());
 
         verify(repository).deleteById(1L);
+    }
+
+    @Test
+    void createSavesAssetForKnownEmployee() throws Exception {
+        when(employeeClient.exists(1L)).thenReturn(true);
+        when(repository.save(any(Asset.class))).thenAnswer(call -> call.getArgument(0));
+
+        mockMvc.perform(post("/api/assets")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"assetTag": "LAPTOP-20", "employeeId": 1}
+                    """))
+            .andExpect(status().isOk());
+
+        verify(repository).save(any(Asset.class));
+    }
+
+    @Test
+    void createRejectsUnknownEmployee() throws Exception {
+        when(employeeClient.exists(999L)).thenReturn(false);
+
+        mockMvc.perform(post("/api/assets")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"assetTag": "LAPTOP-21", "employeeId": 999}
+                    """))
+            .andExpect(status().isBadRequest());
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void createReturnsServiceUnavailableWhenEmployeesDown() throws Exception {
+        when(employeeClient.exists(1L)).thenThrow(new ResourceAccessException("Connection refused"));
+
+        mockMvc.perform(post("/api/assets")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"assetTag": "LAPTOP-22", "employeeId": 1}
+                    """))
+            .andExpect(status().isServiceUnavailable());
+
+        verify(repository, never()).save(any());
     }
 }
