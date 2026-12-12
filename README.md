@@ -57,7 +57,7 @@ App hardening is being saved for the Kubernetes version so it only gets built on
 ## What's Next
 
 - [x] **v1:** Monolith on AWS with a pull-based CI/CD pipeline
-- [ ] Containerize the monolith with Docker and Docker Compose
+- [x] Containerize the monolith with Docker and Docker Compose
 - [ ] Split it into Spring Boot microservices (assets, employees, front end), each with its own database
 - [ ] Run it on a local Kubernetes cluster (kind)
 - [ ] Move CI/CD to container images in GHCR (GitHub Container Registry) and deploy with Argo CD
