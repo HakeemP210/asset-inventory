@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>IT Asset Inventory</title>
+    <style>
+        body { font-family: Segoe UI, Arial, sans-serif; margin: 40px; }
+        form input, form select { margin: 4px; padding: 6px; }
+        table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+        th { background-color: #128336; color: white; }
+        .overdue { color: #c62828; font-weight: bold; }
+        .muted { color: #757575; font-style: italic; }
+    </style>
+</head>
+<body>
+    <h1>IT Asset Inventory</h1>
+    <p>Enter the details of your IT assets below. The system will highlight any devices that have not been patched in the last 30 days.</p>
+
+    <form id="assetForm">
+        <input id="assetTag" placeholder="Asset tag" required>
+        <input id="deviceType" placeholder="Device Type">
+        <input id="model" placeholder="Model">
+        <input id="serialNumber" placeholder="Serial Number">
+        <label>Warranty end <input id="warrantyEnd" type="date"></label>
+        <label>Last patched <input id="lastPatched" type="date"></label>
+        <label>Assigned to <select id="employeeId"><option value="">Unassigned</option></select></label>
+        <button type="submit">Add Device</button>
+    </form>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Tag</th><th>Type</th><th>Model</th><th>Serial Number</th>
+                <th>Warranty End</th><th>Last Patched</th><th>Assigned To</th><th></th>
+            </tr>
+        </thead>
+        <tbody id="assetRows"></tbody>
+    </table>
+    <p>Microservices version: nginx + assets-service + employees-service</p>
+
+    <script>
+        const ASSETS_API = "api/assets";
+        const EMPLOYEES_API = "api/employees";
+        let employeeNames = null; // id -> name, or null if employees-service is down
+
+        function field(id) {
+            return document.getElementById(id).value || null;
+        }
+
+        function isPatchOverdue(date) {
+            if (!date) return true;
+            const days = (Date.now() - new Date(date)) / (1000 * 60 * 60 * 24);
+            return days > 30;
+        }
+
+        async function loadEmployees() {
+            const select = document.getElementById("employeeId");
+            select.length = 1; // keep only "Unassigned"
+            try {
+                const response = await fetch(EMPLOYEES_API);
+                if (!response.ok) throw new Error(response.status);
+                const employees = await response.json();
+                employeeNames = new Map();
+                for (const e of employees) {
+                    employeeNames.set(e.id, e.name);
+                    select.add(new Option(e.name, e.id));
+                }
+            } catch {
+                employeeNames = null;
+            }
+        }
+
+        function assignedTo(employeeId) {
+            if (employeeId == null) return { text: "", muted: false };
+            if (employeeNames == null) return { text: "Unavailable", muted: true };
+            return employeeNames.has(employeeId)
+                ? { text: employeeNames.get(employeeId), muted: false }
+                : { text: "#" + employeeId + " (not found)", muted: true };
+        }
+
+        async function loadAssets() {
+            const response = await fetch(ASSETS_API);
+            const assets = await response.json();
+            const rows = document.getElementById("assetRows");
+            rows.innerHTML = "";
+
+            for (const a of assets) {
+                const tr = document.createElement("tr");
+                for (const value of [a.assetTag, a.deviceType, a.model, a.serialNumber, a.warrantyEnd, a.lastPatched]) {
+                    const td = document.createElement("td");
+                    td.textContent = value ?? "";
+                    tr.appendChild(td);
+                }
+
+                if (isPatchOverdue(a.lastPatched)) {
+                    tr.children[5].classList.add("overdue");
+                    tr.children[5].textContent += " (overdue)";
+                }
+
+                const owner = assignedTo(a.employeeId);
+                const ownerTd = document.createElement("td");
+                ownerTd.textContent = owner.text;
+                if (owner.muted) ownerTd.classList.add("muted");
+                tr.appendChild(ownerTd);
+
+                const deleteButton = document.createElement("button");
+                deleteButton.textContent = "Delete";
+                deleteButton.onclick = () => deleteAsset(a.id);
+                const td = document.createElement("td");
+                td.appendChild(deleteButton);
+                tr.appendChild(td);
+
+                rows.appendChild(tr);
+            }
+        }
+
+        async function deleteAsset(id) {
+            await fetch(ASSETS_API + "/" + id, { method: "DELETE" });
+            loadAssets();
+        }
+
+        const errorMessages = {
+            400: "Could not save. Check the asset tag, and make sure the employee still exists.",
+            409: "Could not save. That asset tag is already in use.",
+            503: "Could not save. The employee service is unavailable. Try again, or save it as Unassigned."
+        };
+
+        document.getElementById("assetForm").addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const employeeId = field("employeeId");
+            const asset = {
+                assetTag: field("assetTag"),
+                deviceType: field("deviceType"),
+                model: field("model"),
+                serialNumber: field("serialNumber"),
+                warrantyEnd: field("warrantyEnd"),
+                lastPatched: field("lastPatched"),
+                employeeId: employeeId ? Number(employeeId) : null
+            };
+            const response = await fetch(ASSETS_API, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(asset)
+            });
+            if (!response.ok) {
+                alert(errorMessages[response.status] ?? "Could not save (error " + response.status + ").");
+                return;
+            }
+            event.target.reset();
+            loadAssets();
+        });
+
+        loadEmployees().then(loadAssets);
+    </script>
+</body>
+</html>

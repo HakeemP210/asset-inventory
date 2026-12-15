@@ -1,4 +1,4 @@
-name: CI/CD
+name: CI
 
 on:
   push:
@@ -10,9 +10,16 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build and Test
+  test:
+    name: Test ${{ matrix.service }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [assets, employees]
+    defaults:
+      run:
+        working-directory: services/${{ matrix.service }}
     steps:
       - uses: actions/checkout@v7
 
@@ -21,40 +28,20 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
           cache: maven
-      
+          cache-dependency-path: services/${{ matrix.service }}/pom.xml
+
       - name: Build and run tests
         run: ./mvnw -B verify
-      
-      - uses: actions/upload-artifact@v7
-        with:
-          name: asset-inventory-war
-          path: target/asset-inventory.war
 
-  release:
-    name: Publish Release
-    needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+  images:
+    name: Build container images
+    needs: test
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: asset-inventory-war
-      
-      - name: Create Checksum
-        run: sha256sum asset-inventory.war > asset-inventory.war.sha256
+      - uses: actions/checkout@v7
 
-      - name: Publish GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Build all images
         run: |
-          Tag="build-${{ github.run_number }}"
-          gh release create "$Tag" asset-inventory.war asset-inventory.war.sha256 \
-            --repo "${{ github.repository }}" \
-            --target "${{ github.sha }}" \
-            --title "$Tag" \
-            --notes "Automated build from commit ${{ github.sha }}"
-
-
-
+          docker build -t assets-service services/assets
+          docker build -t employees-service services/employees
+          docker build -t asset-frontend services/frontend
