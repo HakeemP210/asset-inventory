@@ -1,6 +1,6 @@
 # 1. Architecture, Network, and Tech Stack
 
-[← Back to README](../README.md)
+[← Back to README](../../README.md)
 
 ## What Was Built
 

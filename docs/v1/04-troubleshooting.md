@@ -1,6 +1,6 @@
 # 4. Troubleshooting Log
 
-[← Back to README](../README.md)
+[← Back to README](../../README.md)
 
 Real problems hit during the build, how I found the cause, and how each one was fixed.
 

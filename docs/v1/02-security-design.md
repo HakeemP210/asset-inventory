@@ -1,6 +1,6 @@
 # 2. Security Design
 
-[← Back to README](../README.md)
+[← Back to README](../../README.md)
 
 ## Approach
 
@@ -44,4 +44,4 @@ The EC2 instance role can only do three things:
 
 ## Known Gaps
 
-HTTPS, app login, a dedicated lower-privilege database user, and automatic handling of password rotation are listed in the README's [Known Limitations](../README.md#known-limitations). They're planned for the Kubernetes version.
+HTTPS, app login, a dedicated lower-privilege database user, and automatic handling of password rotation are listed in the README's [Known Limitations](https://github.com/HakeemP210/asset-inventory/blob/v1-monolith/README.md#known-limitations). They're planned for the Kubernetes version.
