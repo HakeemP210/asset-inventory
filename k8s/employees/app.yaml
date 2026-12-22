@@ -1,0 +1,57 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: employees-service
+  namespace: asset-inventory
+spec:
+  selector:
+    app: employees-service
+  ports:
+    - port: 8082
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: employees-service
+  namespace: asset-inventory
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: employees-service
+  template:
+    metadata:
+      labels:
+        app: employees-service
+    spec:
+      containers:
+        - name: employees-service
+          image: employees-service:0.1.0
+          ports:
+            - containerPort: 8082
+          env:
+            - name: DB_HOST
+              value: employees-db
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: employees-db
+                  key: password
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8082
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8082
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8082
+            periodSeconds: 5
