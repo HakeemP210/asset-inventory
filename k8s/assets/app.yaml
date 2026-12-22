@@ -1,0 +1,59 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: assets-service
+  namespace: asset-inventory
+spec:
+  selector:
+    app: assets-service
+  ports:
+    - port: 8081
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: assets-service
+  namespace: asset-inventory
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: assets-service
+  template:
+    metadata:
+      labels:
+        app: assets-service
+    spec:
+      containers:
+        - name: assets-service
+          image: assets-service:0.1.0
+          ports:
+            - containerPort: 8081
+          env:
+            - name: EMPLOYEES_URL
+              value: http://employees-service:8082
+            - name: DB_HOST
+              value: assets-db
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: assets-db
+                  key: password
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8081
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8081
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8081
+            periodSeconds: 5
