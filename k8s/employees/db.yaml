@@ -17,7 +17,7 @@ metadata:
   namespace: asset-inventory
 spec:
   serviceName: employees-db
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: employees-db

@@ -17,7 +17,7 @@ metadata:
   namespace: asset-inventory
 spec:
   serviceName: assets-db
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: assets-db
