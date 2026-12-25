@@ -8,6 +8,7 @@ spec:
     app: assets-service
   ports:
     - port: 8081
+      targetPort: 8081
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -24,6 +25,13 @@ spec:
       labels:
         app: assets-service
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: assets-service
           image: assets-service:0.1.0
@@ -41,12 +49,28 @@ spec:
                 secretKeyRef:
                   name: assets-db
                   key: password
+            - name: JAVA_TOOL_OPTIONS
+              value: "-XX:MaxRAMPercentage=50"
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
           startupProbe:
             httpGet:
               path: /actuator/health/liveness
               port: 8081
             periodSeconds: 5
-            failureThreshold: 24
+            failureThreshold: 36
           livenessProbe:
             httpGet:
               path: /actuator/health/liveness
@@ -57,3 +81,6 @@ spec:
               path: /actuator/health/readiness
               port: 8081
             periodSeconds: 5
+      volumes:
+        - name: tmp
+          emptyDir: {}
